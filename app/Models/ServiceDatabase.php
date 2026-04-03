@@ -55,8 +55,9 @@ class ServiceDatabase extends BaseModel
 
     public function restart()
     {
-        $container_id = $this->name.'-'.$this->service->uuid;
-        remote_process(["docker restart {$container_id}"], $this->service->server);
+        $resource = $this->application ?? $this->service;
+        $container_id = $this->name.'-'.$resource->uuid;
+        remote_process(["docker restart {$container_id}"], $resource->server);
     }
 
     public function isRunning()
@@ -118,8 +119,9 @@ class ServiceDatabase extends BaseModel
     public function getServiceDatabaseUrl()
     {
         $port = $this->public_port;
-        $realIp = $this->service->server->ip;
-        if ($this->service->server->isLocalhost() || isDev()) {
+        $resource = $this->application ?? $this->service;
+        $realIp = $resource->server->ip;
+        if ($resource->server->isLocalhost() || isDev()) {
             $realIp = base_ip();
         }
 
@@ -128,17 +130,32 @@ class ServiceDatabase extends BaseModel
 
     public function team()
     {
+        if ($this->application_id) {
+            return data_get($this, 'application.environment.project.team');
+        }
+
         return data_get($this, 'service.environment.project.team');
     }
 
     public function workdir()
     {
-        return service_configuration_dir()."/{$this->service->uuid}";
+        $resource = $this->application ?? $this->service;
+        return service_configuration_dir()."/{$resource->uuid}";
     }
 
     public function service()
     {
         return $this->belongsTo(Service::class);
+    }
+
+    public function application()
+    {
+        return $this->belongsTo(Application::class);
+    }
+
+    public function getResourceAttribute()
+    {
+        return $this->application ?? $this->service;
     }
 
     public function persistentStorages()
@@ -171,3 +188,6 @@ class ServiceDatabase extends BaseModel
             filled($this->custom_type);
     }
 }
+
+
+

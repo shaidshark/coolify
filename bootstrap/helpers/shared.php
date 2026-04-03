@@ -2858,6 +2858,35 @@ function parseDockerComposeFile(Service|Application $resource, bool $isNew = fal
             $isDatabase = isDatabaseImage($image, $service);
             data_set($service, 'is_database', $isDatabase);
 
+            // Create/update ServiceDatabase record for database services (Application path)
+            if ($isDatabase) {
+                $existingServiceDb = ServiceDatabase::where('name', $serviceName)
+                    ->where('application_id', $resource->id)
+                    ->first();
+                if (is_null($existingServiceDb)) {
+                    ServiceDatabase::create([
+                        'name' => $serviceName,
+                        'image' => $image,
+                        'application_id' => $resource->id,
+                        'status' => 'exited',
+                    ]);
+                } else {
+                    if ($existingServiceDb->image !== $image) {
+                        $existingServiceDb->image = $image;
+                        $existingServiceDb->save();
+                    }
+                }
+            } else {
+                // Clean up ServiceDatabase record if service is no longer a database
+                $staleDb = ServiceDatabase::where('name', $serviceName)
+                    ->where('application_id', $resource->id)
+                    ->first();
+                if ($staleDb) {
+                    $staleDb->delete();
+                }
+            }
+
+
             // Collect/create/update networks
             if ($serviceNetworks->count() > 0) {
                 foreach ($serviceNetworks as $networkName => $networkDetails) {

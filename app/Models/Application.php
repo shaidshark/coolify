@@ -9,6 +9,7 @@ use App\Traits\HasConfiguration;
 use App\Traits\HasMetrics;
 use App\Traits\HasSafeStringAttribute;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use App\Models\ServiceDatabase;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -895,6 +896,11 @@ class Application extends BaseModel
     public function scheduled_tasks(): HasMany
     {
         return $this->hasMany(ScheduledTask::class)->orderBy('name', 'asc');
+    }
+
+    public function databases()
+    {
+        return $this->hasMany(ServiceDatabase::class);
     }
 
     public function private_key()
@@ -2165,3 +2171,4 @@ class Application extends BaseModel
         }
     }
 }
+
